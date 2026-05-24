@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trivia Pro Master X</title>
+
+<style>
+:root{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --accent:#38bdf8;
+    --success:#22c55e;
+    --danger:#ef4444;
+    --text:#f8fafc;
+    --soft:#94a3b8;
+    --gold:#facc15;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(135deg,#020617,#0f172a,#1e293b);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+#game-container{
+    width:100%;
+    max-width:480px;
+    background:rgba(30,41,59,0.95);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:25px;
+    padding:25px;
+    box-shadow:0 15px 40px rgba(0,0,0,0.5);
+    backdrop-filter:blur(8px);
+    animation:fadeIn .6s ease;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+h1{
+    text-align:center;
+    margin-bottom:15px;
+    color:var(--accent);
+    text-shadow:0 0 10px rgba(56,189,248,0.5);
+}
+
+input{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:14px;
+    margin-top:15px;
+    font-size:16px;
+    background:#0f172a;
+    color:white;
+}
+
+button{
+    width:100%;
+    padding:16px;
+    border:none;
+    border-radius:14px;
+    margin-top:12px;
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.25s;
+}
+
+button:active{
+    transform:scale(0.97);
+}
+
+.btn-start{
+    background:linear-gradient(90deg,#06b6d4,#3b82f6);
+    color:white;
+}
+
+.option{
+    background:white;
+    color:#111827;
+}
+
+.option:hover{
+    filter:brightness(0.95);
+}
+
+.correct{
+    background:var(--success)!important;
+    color:white!important;
+}
+
+.wrong{
+    background:var(--danger)!important;
+    color:white!important;
+}
+
+#timer{
+    width:90px;
+    height:90px;
+    margin:15px auto;
+    border-radius:50%;
+    border:5px solid var(--gold);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:2rem;
+    font-weight:bold;
+    box-shadow:0 0 20px rgba(250,204,21,0.4);
+}
+
+.intense{
+    animation:pulse .5s infinite;
+    border-color:var(--danger)!important;
+    color:var(--danger)!important;
+}
+
+@keyframes pulse{
+    50%{
+        transform:scale(1.08);
+    }
+}
+
+#scoreboard{
+    display:flex;
+    justify-content:space-between;
+    margin-top:10px;
+    margin-bottom:15px;
+    color:var(--soft);
+    font-size:15px;
+}
+
+#feedback{
+    margin-top:18px;
+    min-height:50px;
+    padding:12px;
+    border-radius:12px;
+    background:#0f172a;
+    color:var(--text);
+    font-size:15px;
+    line-height:1.4;
+    opacity:0;
+    transition:0.3s;
+}
+
+.show{
+    opacity:1!important;
+}
+
+.fade-question{
+    animation:questionFade .35s ease;
+}
+
+@keyframes questionFade{
+    from{
+        opacity:0;
+        transform:translateY(10px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.small{
+    color:var(--soft);
+    text-align:center;
+    margin-top:12px;
+    font-size:13px;
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+
+    <h1>🧠 Trivia Pro Master X</h1>
+
+    <div id="auth-section">
+        <input type="text" id="username" placeholder="Escribe tu nombre..." />
+        <button class="btn-start" onclick="register()">🎮 Comenzar</button>
+    </div>
+
+    <div id="game-section" style="display:none;">
+
+        <div id="scoreboard">
+            <div>⭐ Puntos: <span id="score">0</span></div>
+            <div>🔥 Racha: <span id="streak">0</span></div>
+        </div>
+
+        <h2 id="welcome-msg"></h2>
+
+        <div id="timer">10</div>
+
+        <p id="question" class="fade-question" style="font-size:1.2rem;margin-bottom:18px;"></p>
+
+        <div id="options-container"></div>
+
+        <div id="feedback"></div>
+
+        <div class="small">
+            Las preguntas cambian automáticamente
+        </div>
+
+    </div>
+
+</div>
+
+<audio id="chill-music" loop>
+<source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="intense-music" loop>
+<source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+const questions = [
+
+{
+q:"¿Cuál es el río más largo del mundo?",
+o:["Nilo","Amazonas","Yangtsé"],
+a:1,
+info:"El Amazonas es considerado el río más caudaloso y uno de los más largos del planeta."
+},
+
+{
+q:"¿Quién pintó la Mona Lisa?",
+o:["Van Gogh","Picasso","Da Vinci"],
+a:2,
+info:"Leonardo da Vinci pintó la Mona Lisa en el siglo XVI."
+},
+
+{
+q:"¿Qué planeta es conocido como el planeta rojo?",
+o:["Marte","Júpiter","Saturno"],
+a:0,
+info:"Marte recibe ese nombre por el color rojizo de su superficie."
+},
+
+{
+q:"¿Cuántos lados tiene un hexágono?",
+o:["5","6","8"],
+a:1,
+info:"Un hexágono tiene 6 lados."
+},
+
+{
+q:"¿Cuál es el océano más grande del mundo?",
+o:["Atlántico","Índico","Pacífico"],
+a:2,
+info:"El océano Pacífico es el más grande del planeta."
+},
+
+{
+q:"¿Quién creó Minecraft?",
+o:["Markus Persson","Elon Musk","Bill Gates"],
+a:0,
+info:"Minecraft fue creado por Markus Persson, también conocido como Notch."
+}
+
+];
+
+let currentQ = 0;
+let timerVal = 10;
+let interval;
+let score = 0;
+let streak = 0;
+
+const chill = document.getElementById("chill-music");
+const intense = document.getElementById("intense-music");
+
+function vibrate(ms){
+    if(navigator.vibrate){
+        navigator.vibrate(ms);
+    }
+}
+
+function register(){
+
+    const name = document.getElementById("username").value.trim();
+
+    if(!name){
+        alert("Introduce tu nombre");
+        return;
+    }
+
+    localStorage.setItem("triviaUser",name);
+
+    document.getElementById("auth-section").style.display = "none";
+    document.getElementById("game-section").style.display = "block";
+
+    document.getElementById("welcome-msg").innerText = "👋 Bienvenido, " + name;
+
+    chill.volume = 0.4;
+    intense.volume = 0.5;
+
+    chill.play();
+
+    loadQuestion();
+}
+
+function loadQuestion(){
+
+    intense.pause();
+    chill.play();
+
+    const q = questions[currentQ];
+
+    const question = document.getElementById("question");
+    question.classList.remove("fade-question");
+
+    void question.offsetWidth;
+
+    question.classList.add("fade-question");
+    question.innerText = q.q;
+
+    const cont = document.getElementById("options-container");
+    cont.innerHTML = "";
+
+    document.getElementById("feedback").classList.remove("show");
+    document.getElementById("feedback").innerHTML = "";
+
+    q.o.forEach((option,index)=>{
+
+        const btn = document.createElement("button");
+
+        btn.className = "option";
+        btn.innerText = option;
+
+        btn.onclick = ()=>answer(index,btn);
+
+        cont.appendChild(btn);
+    });
+
+    startTimer();
+}
+
+function startTimer(){
+
+    timerVal = 10;
+
+    const timer = document.getElementById("timer");
+
+    timer.innerText = timerVal;
+    timer.classList.remove("intense");
+
+    clearInterval(interval);
+
+    interval = setInterval(()=>{
+
+        timerVal--;
+
+        timer.innerText = timerVal;
+
+        if(timerVal <= 3){
+
+            timer.classList.add("intense");
+
+            chill.pause();
+
+            intense.play();
+
+            vibrate(100);
+        }
+
+        if(timerVal <= 0){
+
+            clearInterval(interval);
+
+            streak = 0;
+
+            updateScore();
+
+            showFeedback("⏰ Tiempo agotado<br><br>" + questions[currentQ].info);
+
+            vibrate([200,100,200]);
+
+            setTimeout(nextQuestion,2500);
+        }
+
+    },1000);
+}
+
+function answer(index,button){
+
+    clearInterval(interval);
+
+    const correct = questions[currentQ].a;
+
+    const buttons = document.querySelectorAll(".option");
+
+    buttons.forEach(btn=>btn.disabled = true);
+
+    if(index === correct){
+
+        button.classList.add("correct");
+
+        score += 10;
+        streak++;
+
+        updateScore();
+
+        showFeedback("✅ ¡Correcto!");
+
+        vibrate(80);
+
+    }else{
+
+        button.classList.add("wrong");
+
+        buttons[correct].classList.add("correct");
+
+        streak = 0;
+
+        updateScore();
+
+        showFeedback("❌ Incorrecto<br><br>" + questions[currentQ].info);
+
+        vibrate([300,100,300]);
+    }
+
+    setTimeout(nextQuestion,2500);
+}
+
+function updateScore(){
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("streak").innerText = streak;
+}
+
+function showFeedback(text){
+
+    const feedback = document.getElementById("feedback");
+
+    feedback.innerHTML = text;
+
+    feedback.classList.add("show");
+}
+
+function nextQuestion(){
+
+    currentQ++;
+
+    if(currentQ >= questions.length){
+
+        currentQ = 0;
+    }
+
+    loadQuestion();
+}
+
+if(localStorage.getItem("triviaUser")){
+    document.getElementById("username").value = localStorage.getItem("triviaUser");
+}
+
+</script>
+
+</body>
+</html>
